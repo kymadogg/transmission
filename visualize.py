@@ -8,8 +8,7 @@ from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 object_mesh = trimesh.load("object.stl", force="mesh")
 base_mesh = trimesh.load("collision.stl", force="mesh")
 
-# path from ompl
-
+# path from ompl output
 poses = np.array([
     [-100, 0, 240.5, 0, 0.707107, 0, 0.707107],
     [-95.9036, 0.989144, 237.847, -0.0184837, 0.701683, -0.00362737, 0.712241],
@@ -124,7 +123,6 @@ for i, (name, elev, azim) in enumerate(views, start=1):
     ax.set_zlim(center[2] - radius, center[2] + radius)
     ax.set_box_aspect((1, 1, 1))
 
-# Fit the view to the fixed mesh and all waypoint poses.
 points = [base_mesh.vertices]
 for pose in poses:
     matrix = pose_matrix(pose)

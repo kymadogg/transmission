@@ -5,8 +5,7 @@ from ompl import base as ob
 from ompl import geometric as og
 from pathlib import Path
 
-# Load meshes in the same units and coordinate frame.
-# These should be collision meshes, not necessarily detailed render meshes. (whoops...)
+# should prob make these less detailed (whoops...)
 object_mesh = trimesh.load("object.stl", force="mesh")
 base_mesh = trimesh.load("collision.stl", force="mesh")
 
@@ -37,12 +36,10 @@ def state_to_transform(state):
     """Build a 4x4 pose transform from an OMPL SE(3) state."""
     s = state
 
-    # OMPL's Python bindings expose the quaternion through rotation().
-    # Confirm these accessors against your installed OMPL binding version.
-    q = s.rotation()
+    q = s.rotation()# quaternion
     quat_xyzw = np.array([q.x, q.y, q.z, q.w], dtype=float)
 
-    # trimesh expects quaternion order [w, x, y, z].
+    # trimesh usues quaternion order [w, x, y, z]
     rotation = trimesh.transformations.quaternion_matrix(
         [quat_xyzw[3], quat_xyzw[0], quat_xyzw[1], quat_xyzw[2]]
     )
@@ -143,7 +140,6 @@ q_final = final_goal.rotation()
 q_final.x, q_final.y, q_final.z, q_final.w = (
     q_start.x, q_start.y, q_start.z, q_start.w
 )
-
 
 def render_scene():
     scene = trimesh.Scene()

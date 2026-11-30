@@ -1,10 +1,10 @@
 from pathlib import Path
-
+import trimesh
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
 from mpl_toolkits.mplot3d.art3d import Line3DCollection
-import trimesh
+
 from matplotlib.patches import Patch
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 
@@ -96,7 +96,7 @@ for leg_id in np.unique(edge_leg_ids):
             segments,
             colors=[colors[int(leg_id)]],
             linewidths=0.7,
-            alpha=0.65,
+            alpha=0.65
         )
     )
 
@@ -110,7 +110,7 @@ for leg_id in leg_ids:
         leg_positions[:, 2],
         color=[colors[int(leg_id)]],
         s=5,
-        alpha=0.8,
+        alpha=0.8
     )
 
 path_points = np.asarray(poses, dtype=float)
@@ -127,11 +127,45 @@ ax.plot(
     linewidth=3,
     marker="o",
     markersize=3,
-    label="Solution path",
+    label="Solution path"
 )
 
 
-all_positions = np.vstack((positions, path_xyz))
+object_mesh = trimesh.load(
+    Path(__file__).with_name("object.stl"), force="mesh"
+)
+base_mesh = trimesh.load(
+    Path(__file__).with_name("collision.stl"), force="mesh"
+)
+
+
+def mesh_triangles_at_pose(mesh, pose):
+    x, y, z, qx, qy, qz, qw = pose
+    transform = trimesh.transformations.quaternion_matrix([qw, qx, qy, qz])
+    transform[:3, 3] = [x, y, z]
+    return mesh.vertices[mesh.faces] @ transform[:3, :3].T + transform[:3, 3]
+
+
+start_triangles = mesh_triangles_at_pose(object_mesh, poses[0])
+end_triangles = mesh_triangles_at_pose(object_mesh, poses[-1])
+
+ax.add_collection3d(Poly3DCollection(
+    base_mesh.triangles, facecolor="gray", edgecolor="none", alpha=0.16
+))
+ax.add_collection3d(Poly3DCollection(
+    start_triangles, facecolor="limegreen", edgecolor="none", alpha=0.35
+))
+ax.add_collection3d(Poly3DCollection(
+    end_triangles, facecolor="dodgerblue", edgecolor="none", alpha=0.8
+))
+
+all_positions = np.vstack((
+    positions,
+    path_xyz,
+    base_mesh.vertices,
+    start_triangles.reshape(-1, 3),
+    end_triangles.reshape(-1, 3),
+))
 lower = all_positions.min(axis=0)
 upper = all_positions.max(axis=0)
 center = (lower + upper) / 2
@@ -158,50 +192,11 @@ legend = [
     for leg_id in leg_ids
 ]
 legend.append(Line2D([0], [0], color="black", linewidth=3, marker="o", label="Solution path"))
+legend.extend([
+    Patch(facecolor="gray", alpha=0.4, label="Fixed assembly"),
+    Patch(facecolor="limegreen", alpha=0.5, label="Gearbox at start"),
+    Patch(facecolor="dodgerblue", alpha=0.8, label="Gearbox at last path pose"),
+])
 ax.legend(handles=legend)
 plt.tight_layout()
 plt.show()
-
-
-object_mesh = trimesh.load(
-    Path(__file__).with_name("object.stl"), force="mesh"
-)
-base_mesh = trimesh.load(
-    Path(__file__).with_name("collision.stl"), force="mesh"
-)
-
-
-def mesh_triangles_at_pose(mesh, pose):
-    x, y, z, qx, qy, qz, qw = pose
-    transform = trimesh.transformations.quaternion_matrix([qw, qx, qy, qz])
-    transform[:3, 3] = [x, y, z]
-    return mesh.vertices[mesh.faces] @ transform[:3, :3].T + transform[:3, 3]
-
-
-start_triangles = mesh_triangles_at_pose(object_mesh, poses[0])
-end_triangles = mesh_triangles_at_pose(object_mesh, poses[-1])
-
-ax.add_collection3d(
-    Poly3DCollection(
-        base_mesh.triangles,
-        facecolor="gray",
-        edgecolor="none",
-        alpha=0.16,
-    )
-)
-ax.add_collection3d(
-    Poly3DCollection(
-        start_triangles,
-        facecolor="limegreen",
-        edgecolor="none",
-        alpha=0.35,
-    )
-)
-ax.add_collection3d(
-    Poly3DCollection(
-        end_triangles,
-        facecolor="dodgerblue",
-        edgecolor="none",
-        alpha=0.8,
-    )
-)
