@@ -1,0 +1,173 @@
+import matplotlib.pyplot as plt
+import numpy as np
+import trimesh
+from matplotlib.animation import FuncAnimation
+from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+
+# load meshes
+object_mesh = trimesh.load("object.stl", force="mesh")
+base_mesh = trimesh.load("collision.stl", force="mesh")
+
+# path from ompl
+
+poses = np.array([
+    [-100, 0, 240.5, 0, 0.707107, 0, 0.707107],
+    [-95.9036, 0.989144, 237.847, -0.0184837, 0.701683, -0.00362737, 0.712241],
+    [-96.0884, 0.944522, 242.793, -0.0176633, 0.708908, -0.00346635, 0.705071],
+    [-96.2747, 0.899545, 247.78, -0.0168344, 0.716117, -0.00330368, 0.69777],
+    [-96.461, 0.854567, 252.766, -0.0160037, 0.723249, -0.00314067, 0.690394],
+    [-96.6472, 0.80959, 257.752, -0.0151713, 0.730305, -0.00297732, 0.682946],
+    [-96.8335, 0.764613, 262.738, -0.0143374, 0.737284, -0.00281366, 0.675425],
+    [-97.0198, 0.719636, 267.724, -0.0135019, 0.744184, -0.00264969, 0.667833],
+    [-97.206, 0.674659, 272.71, -0.012665, 0.751005, -0.00248545, 0.66017],
+    [-97.3923, 0.629681, 277.696, -0.0118267, 0.757747, -0.00232094, 0.652437],
+    [-97.5786, 0.584704, 282.682, -0.0109872, 0.764409, -0.00215619, 0.644635],
+    [-97.7648, 0.539727, 287.668, -0.0101465, 0.770989, -0.00199121, 0.636764],
+    [-97.9511, 0.49475, 292.654, -0.00930473, 0.777488, -0.00182602, 0.628826],
+    [-98.1373, 0.449772, 297.64, -0.00846199, 0.783904, -0.00166063, 0.620822],
+    [-98.3236, 0.404795, 302.626, -0.00761835, 0.790238, -0.00149507, 0.612751],
+    [-98.5099, 0.359818, 307.612, -0.0067739, 0.796487, -0.00132935, 0.604616],
+    [-98.6961, 0.314841, 312.598, -0.00592873, 0.802653, -0.00116349, 0.596416],
+    [-98.8824, 0.269863, 317.584, -0.00508294, 0.808733, -0.000997508, 0.588154],
+    [-99.0687, 0.224886, 322.57, -0.00423661, 0.814727, -0.000831418, 0.579829],
+    [-99.2549, 0.179909, 327.556, -0.00338982, 0.820635, -0.00066524, 0.571442],
+    [-99.4412, 0.134932, 332.542, -0.00254268, 0.826456, -0.000498992, 0.562995],
+    [-99.6275, 0.0899545, 337.528, -0.00169527, 0.83219, -0.000332691, 0.554488],
+    [-99.8137, 0.0449772, 342.514, -0.00084768, 0.837835, -0.000166354, 0.545923],
+    [-100, 0, 347.5, 0, 0.843391, 0, 0.5373],
+    [-103.823, -0.85935, 350.593, 0.000795525, 0.839245, 0.00294959, 0.543745],
+    [-107.645, -1.7187, 353.686, 0.001591, 0.835042, 0.00589897, 0.550153],
+    [-110.327, -5.87557, 353.908, 0.0392978, 0.849823, 0.0145097, 0.525401],
+    [-114.251, -6.31662, 356.96, 0.0380463, 0.845629, 0.0180512, 0.532108],
+    [-118.175, -6.75766, 360.013, 0.0367918, 0.84137, 0.0215913, 0.538773],
+    [-120.55, -2.88994, 362.014, 0.0608393, 0.854523, 0.0371939, 0.514496],
+    [-122.73, -5.23033, 365.84, 0.0621185, 0.847915, 0.0337877, 0.525395],
+    [-126.375, -6.17867, 369.104, 0.0482407, 0.845347, 0.0291615, 0.531235],
+    [-130.02, -7.12701, 372.369, 0.0343506, 0.842564, 0.0245278, 0.53694],
+    [-132.921, -8.07411, 376.251, -0.00909302, 0.86195, -0.00176275, 0.506909],
+    [-129.115, -10.232, 378.628, -0.0106694, 0.852692, 0.00835249, 0.522238],
+    [-129.06, -12.5753, 382.991, -0.0130655, 0.876398, 0.003116, 0.481401],
+    [-126.008, -15.2964, 385.794, -0.00793437, 0.858512, 0.0245877, 0.512142],
+    [-125.988, -18.5566, 389.565, -0.0203864, 0.862729, 0.0199938, 0.504859],
+    [-128.813, -20.4646, 393.12, 0.0147775, 0.892932, 0.0355829, 0.448539],
+    [-132.073, -20.7641, 396.839, -0.0107312, 0.875811, 0.0312587, 0.481521],
+    [-129.794, -23.9928, 399.886, -0.00384813, 0.877393, 0.0367587, 0.478346],
+    [-126.125, -26.7624, 401.772, -0.0217597, 0.873296, 0.0621607, 0.482718],
+    [-126.805, -31.4127, 400.127, -0.0340095, 0.866585, 0.0531603, 0.495024],
+    [-129.646, -34.8264, 402.282, -0.0404228, 0.895979, 0.0501959, 0.439395],
+    [-132.301, -38.6263, 400.612, -0.0855572, 0.880003, 0.102165, 0.455891],
+], dtype=float)
+
+def pose_matrix(pose):
+    x, y, z, qx, qy, qz, qw = pose
+    matrix = trimesh.transformations.quaternion_matrix([qw, qx, qy, qz])
+    matrix[:3, 3] = [x, y, z]
+    return matrix
+
+def slerp(q0, q1, t):
+    q0 = q0 / np.linalg.norm(q0)
+    q1 = q1 / np.linalg.norm(q1)
+    dot = np.dot(q0, q1)
+
+    if dot < 0:
+        q1 = -q1
+        dot = -dot
+
+    if dot > 0.9995:
+        q = q0 + t * (q1 - q0)
+        return q / np.linalg.norm(q)
+
+    theta = np.arccos(np.clip(dot, -1, 1))
+    return (
+        np.sin((1 - t) * theta) * q0 + np.sin(t * theta) * q1
+    ) / np.sin(theta)
+
+# fit views
+points = [base_mesh.vertices]
+for pose in poses:
+    matrix = pose_matrix(pose)
+    points.append(object_mesh.vertices @ matrix[:3, :3].T + matrix[:3, 3])
+
+points = np.vstack(points)
+center = (points.min(axis=0) + points.max(axis=0)) / 2
+radius = max(np.ptp(points, axis=0)) * 0.6
+
+views = [
+    ("Isometric", 28, 40),
+    ("Top", 90, -90),
+    ("Front", 0, -90),
+    ("Side", 0, 0),
+]
+
+fig = plt.figure(figsize=(14, 10))
+moving_views = []
+
+for i, (name, elev, azim) in enumerate(views, start=1):
+    ax = fig.add_subplot(2, 2, i, projection="3d")
+    ax.view_init(elev=elev, azim=azim)
+    ax.set_title(name)
+    ax.set_xlabel("X (mm)")
+    ax.set_ylabel("Y (mm)")
+    ax.set_zlabel("Z (mm)")
+
+    ax.add_collection3d(Poly3DCollection(
+        base_mesh.triangles, facecolor="gray", edgecolor="none", alpha=0.35
+    ))
+    moving = Poly3DCollection(
+        object_mesh.triangles, facecolor="tomato", edgecolor="none", alpha=0.9
+    )
+    ax.add_collection3d(moving)
+    moving_views.append(moving)
+
+    ax.set_xlim(center[0] - radius, center[0] + radius)
+    ax.set_ylim(center[1] - radius, center[1] + radius)
+    ax.set_zlim(center[2] - radius, center[2] + radius)
+    ax.set_box_aspect((1, 1, 1))
+
+# Fit the view to the fixed mesh and all waypoint poses.
+points = [base_mesh.vertices]
+for pose in poses:
+    matrix = pose_matrix(pose)
+    points.append(object_mesh.vertices @ matrix[:3, :3].T + matrix[:3, 3])
+
+points = np.vstack(points)
+center = (points.min(axis=0) + points.max(axis=0)) / 2
+radius = max(np.ptp(points, axis=0)) * 0.6
+ax.set_xlim(center[0] - radius, center[0] + radius)
+ax.set_ylim(center[1] - radius, center[1] + radius)
+ax.set_zlim(center[2] - radius, center[2] + radius)
+ax.set_box_aspect((1, 1, 1))
+
+frames_per_segment = 10
+frame_count = (len(poses) - 1) * frames_per_segment + 1
+
+def update(frame):
+    position = frame / frames_per_segment
+    segment = min(int(position), len(poses) - 2)
+    u = min(position - segment, 1.0)
+
+    a, b = poses[segment], poses[segment + 1]
+    xyz = a[:3] + u * (b[:3] - a[:3])
+    quat = slerp(a[3:], b[3:], u)
+
+    matrix = trimesh.transformations.quaternion_matrix(
+        [quat[3], quat[0], quat[1], quat[2]]
+    )
+    matrix[:3, 3] = xyz
+    triangles = object_mesh.vertices[object_mesh.faces] #type: ignore
+    transformed = triangles @ matrix[:3, :3].T + matrix[:3, 3]
+    for moving in moving_views:
+        moving.set_verts(transformed)
+        
+    return tuple(moving_views)
+
+animation = FuncAnimation(
+    fig, update, frames=frame_count, interval=33, blit=False
+)
+
+# show plot
+# plt.show()
+
+# gif saving
+animation.save("transmission_path_test.gif", writer="pillow", fps=15)
+print("done writing gif!")
